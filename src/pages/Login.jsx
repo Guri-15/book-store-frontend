@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Eye, EyeOff, Mail, Lock, BookOpen } from "lucide-react";
+import { useSigninMutation } from "../hooks/auth/mutations";
 
 export default function Login() {
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { loading, error, signin } = useSigninMutation();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -14,29 +14,11 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
-
     try {
-      const res = await fetch(
-        `${
-          import.meta.env.VITE_BACKEND_URL || "http://localhost:5000"}/api/auth/login`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
-        }
-      );
-
-      if (!res.ok) throw new Error("Invalid credentials");
-
-      const data = await res.json();
-      localStorage.setItem("token", data.token);
+      await signin(formData);
       window.location.href = "/profile";
     } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      console.error('Login failed:', err);
     }
   };
 
@@ -119,7 +101,7 @@ export default function Login() {
 
             {error && (
               <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                <p className="text-red-600 text-sm">{error}</p>
+                <p className="text-red-600 text-sm">{error.message || 'Login failed'}</p>
               </div>
             )}
 

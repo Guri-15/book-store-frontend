@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Mail, Lock, User, BookOpen } from "lucide-react";
+import { useSignupMutation } from "../hooks/auth/mutations";
 
 export default function Register() {
   const [formData, setFormData] = useState({ name: "", email: "", password: "", confirmPassword: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { loading, error, signup } = useSignupMutation();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -17,29 +17,14 @@ export default function Register() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
-    setError("");
-
     if (formData.password !== formData.confirmPassword) {
-      setError("Passwords do not match");
-      setLoading(false);
       return;
     }
-
     try {
-      const res = await fetch(`${import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000'}/api/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: formData.name, email: formData.email, password: formData.password }),
-      });
-
-      if (!res.ok) throw new Error("Registration failed");
-
+      await signup({ name: formData.name, email: formData.email, password: formData.password ,confirmPassword: formData.confirmPassword});
       navigate("/verify-email", { state: { email: formData.email } });
     } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      console.error('Registration failed:', err);
     }
   };
 
@@ -139,9 +124,13 @@ export default function Register() {
               </div>
             </div>
 
-            {error && (
+            {(error || (formData.password !== formData.confirmPassword && formData.confirmPassword)) && (
               <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-                <p className="text-red-600 text-sm">{error}</p>
+                <p className="text-red-600 text-sm">
+                  {formData.password !== formData.confirmPassword && formData.confirmPassword 
+                    ? "Passwords do not match" 
+                    : error?.message || 'Registration failed'}
+                </p>
               </div>
             )}
 

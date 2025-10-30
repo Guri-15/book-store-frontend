@@ -4,6 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ShoppingCart, Search, Menu, X, User, ChevronDown } from "lucide-react";
 import CartDrawer from "./CartDrawer";
 import { cartCountAtom } from "../store/cartStore";
+import { useSignoutMutation } from "../hooks/auth/mutations";
 
 function Navbar() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -14,6 +15,7 @@ function Navbar() {
   const [cartCount] = useAtom(cartCountAtom);
   const location = useLocation();
   const isLoggedIn = localStorage.getItem('token');
+  const { signout } = useSignoutMutation();
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -154,10 +156,14 @@ function Navbar() {
                       </Link>
                       <hr className="my-2" />
                       <button
-                        onClick={() => {
-                          localStorage.removeItem('token');
-                          setIsUserDropdownOpen(false);
-                          window.location.href = '/';
+                        onClick={async () => {
+                          try {
+                            await signout();
+                            setIsUserDropdownOpen(false);
+                            window.location.href = '/';
+                          } catch (err) {
+                            console.error('Logout failed:', err);
+                          }
                         }}
                         className="block w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 transition-colors"
                       >
